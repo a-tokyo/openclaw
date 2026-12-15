@@ -550,6 +550,7 @@ export function createMSTeamsMessageHandler(deps: MSTeamsMessageHandlerDeps) {
       },
       tokenProvider,
       sharePointSiteId: admittedMSTeamsCfg?.sharePointSiteId,
+      sharePointFolder: admittedMSTeamsCfg?.sharePointFolder,
     });
 
     try {

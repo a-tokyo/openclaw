@@ -159,6 +159,8 @@ export async function sendMSTeamsMessages(
     tokenProvider?: MSTeamsAccessTokenProvider;
     /** SharePoint site ID for file uploads in group chats/channels */
     sharePointSiteId?: string;
+    /** Single SharePoint folder name for uploads (default: "OpenClawShared") */
+    sharePointFolder?: string;
     /** Max media size in bytes. Default: 100MB. */
     mediaMaxBytes?: number;
     /** Agent-scoped local media access; omitted roots fall back to the process defaults. */
@@ -267,6 +269,7 @@ export async function sendMSTeamsMessages(
               tokenProvider,
               siteId: uploadSite.siteId,
               memberScoped: uploadSite.memberScoped,
+              folderName: params.sharePointFolder,
               chatId,
               usePerUserSharing: conversationType === "groupchat",
             });
