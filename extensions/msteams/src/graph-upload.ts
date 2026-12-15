@@ -254,6 +254,18 @@ export async function getDriveItemProperties(
   };
 }
 
+const DEFAULT_SHAREPOINT_FOLDER = "OpenClawShared";
+
+function resolveMSTeamsSharePointFolder(folder?: string): string {
+  const trimmed = folder?.trim() || DEFAULT_SHAREPOINT_FOLDER;
+  if (trimmed === "." || trimmed === ".." || /[\\/]/.test(trimmed)) {
+    throw new Error(
+      "channels.msteams.sharePointFolder must be a single folder name without path separators",
+    );
+  }
+  return trimmed;
+}
+
 /**
  * Upload a file to SharePoint and create a sharing link.
  *
@@ -271,9 +283,11 @@ export async function uploadAndShareSharePoint(
     chatId?: string;
     usePerUserSharing?: boolean;
     memberScoped?: boolean;
+    folderName?: string;
   } & MSTeamsSendHandoff,
 ) {
-  const uploadPath = `/OpenClawShared/${encodeURIComponent(params.filename)}`;
+  const folder = encodeURIComponent(resolveMSTeamsSharePointFolder(params.folderName));
+  const uploadPath = `/${folder}/${encodeURIComponent(params.filename)}`;
   // Graph's default conflictBehavior=replace overwrites a same-named file in place. Bot assets
   // reuse names (image-1.png each generation) and Teams caches file cards by driveItem URL, so
   // replace clobbers history and shows stale images; "rename" mints a unique driveItem instead.
