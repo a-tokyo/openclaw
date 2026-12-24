@@ -121,9 +121,14 @@ function hangingGraphRoute(includes: string): GraphRoute {
   };
 }
 
+// The destination is fixed per helper; overrides change everything else.
+type UploadOverrides = Partial<
+  Omit<Parameters<typeof uploadAndShareSharePoint>[0], "siteId" | "driveId">
+>;
+
 function runGraphUpload(
   fetchFn: ReturnType<typeof vi.fn>,
-  overrides: Partial<Parameters<typeof uploadAndShareSharePoint>[0]> = {},
+  overrides: UploadOverrides = {},
 ): ReturnType<typeof uploadAndShareSharePoint> {
   vi.stubGlobal("fetch", withFetchPreconnect(fetchFn));
   return uploadAndShareSharePoint({
@@ -326,13 +331,20 @@ describe("graph upload helpers", () => {
     },
   );
 
-  it("creates no sharing link for member-scoped channel sites", async () => {
+  it("uploads to a channel drive and creates no sharing link", async () => {
     const fetchFn = createGraphFetch(fixedGraphRoute("/content", DEFAULT_UPLOAD_RESULT));
+    vi.stubGlobal("fetch", withFetchPreconnect(fetchFn));
 
-    const result = await runGraphUpload(fetchFn, { memberScoped: true });
+    const result = await uploadAndShareSharePoint({
+      buffer: DEFAULT_BUFFER,
+      filename: DEFAULT_UPLOAD_RESULT.name,
+      driveId: "b!channel-drive",
+      tokenProvider,
+    });
 
     expect(result).toEqual({ itemId: DEFAULT_UPLOAD_RESULT.id });
     expect(fetchFn).toHaveBeenCalledOnce();
+    expect(String(fetchFn.mock.calls[0]?.[0])).toContain("/v1.0/drives/b!channel-drive/root:/");
   });
 
   it("uploads with conflictBehavior=rename and resolves the assigned file name by id", async () => {
@@ -577,7 +589,7 @@ describe("graph upload send authority", () => {
   function runPreparation(
     step: string,
     fetchFn: ReturnType<typeof vi.fn>,
-    overrides: Partial<Parameters<typeof uploadAndShareSharePoint>[0]>,
+    overrides: UploadOverrides,
   ) {
     vi.stubGlobal("fetch", withFetchPreconnect(fetchFn));
     return step === "properties"

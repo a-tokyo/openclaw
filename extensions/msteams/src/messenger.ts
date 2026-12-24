@@ -21,7 +21,7 @@ import { formatMSTeamsMarkdown } from "./format.js";
 import { buildTeamsFileInfoCard } from "./graph-chat.js";
 import {
   getDriveItemProperties,
-  resolveMSTeamsSharePointSiteId,
+  resolveMSTeamsSharePointDrive,
   uploadAndShareSharePoint,
 } from "./graph-upload.js";
 import { normalizeMSTeamsConversationId } from "./inbound.js";
@@ -250,7 +250,7 @@ export async function sendMSTeamsMessages(
             if (!tokenProvider) {
               throw new Error("MS Teams Graph token provider unavailable for SharePoint file send");
             }
-            const uploadSite = await resolveMSTeamsSharePointSiteId({
+            const uploadDrive = await resolveMSTeamsSharePointDrive({
               ...options,
               siteId: sharePointSiteId,
               accountId: params.accountId,
@@ -267,8 +267,7 @@ export async function sendMSTeamsMessages(
               filename: fileName,
               contentType,
               tokenProvider,
-              siteId: uploadSite.siteId,
-              memberScoped: uploadSite.memberScoped,
+              ...uploadDrive,
               folderName: params.sharePointFolder,
               chatId,
               usePerUserSharing: conversationType === "groupchat",
@@ -276,7 +275,7 @@ export async function sendMSTeamsMessages(
 
             const driveItem = await getDriveItemProperties({
               assertDirectAdapterHandoff: options?.assertDirectAdapterHandoff,
-              siteId: uploadSite.siteId,
+              ...uploadDrive,
               itemId: uploaded.itemId,
               tokenProvider,
             });
